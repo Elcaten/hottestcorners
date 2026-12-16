@@ -8,47 +8,27 @@ final class MouseController {
     }
 
     func checkLocation(_ event: NSEvent) {
-        let mouse = NSEvent.mouseLocation
-        
-        //check if mouse is in lower left corner
-        if let name = UserDefaults.lowerLeftAppName {
-            for ll in Corners.shared.lowerLeft {
-                if isNear(mouse: mouse, target: ll) {
-                    launchApp(name: name)
-                    return
-                }
-            }
+        if let name = application(at: NSEvent.mouseLocation, command: event.modifierFlags.contains(.command)) {
+            launchApp(name: name)
         }
-        
-        //check if mouse is in lower right corner
-        if let name = UserDefaults.lowerRightAppName {
-            for lr in Corners.shared.lowerRight {
-                if isNear(mouse: mouse, target: lr) {
-                    launchApp(name: name)
-                    return
-                }
-            }
-        }
+    }
 
-        //check if mouse is in upper left corner
-        if let name = UserDefaults.upperLeftAppName {
-            for ul in Corners.shared.upperLeft {
-                if isNear(mouse: mouse, target: ul) {
-                    launchApp(name: name)
-                    return
-                }
+    func application(at mouse: NSPoint, command: Bool) -> String? {
+        let corners = Corners.shared
+        for corner in [Corner.lowerLeft, .lowerRight, .upperLeft, .upperRight] {
+            let points: [NSPoint]
+            switch corner {
+            case .lowerLeft: points = corners.lowerLeft
+            case .lowerRight: points = corners.lowerRight
+            case .upperLeft: points = corners.upperLeft
+            case .upperRight: points = corners.upperRight
+            }
+            if points.contains(where: { isNear(mouse: mouse, target: $0) }),
+               let name = CornerTrigger(corner: corner, command: command).applicationName {
+                return name
             }
         }
-
-        //check if mouse is in upper right corner
-        if let name = UserDefaults.upperRightAppName {
-            for ur in Corners.shared.upperRight {
-                if isNear(mouse: mouse, target: ur) {
-                    launchApp(name: name)
-                    return
-                }
-            }
-        }
+        return nil
     }
 
     func launchApp(name: String) {

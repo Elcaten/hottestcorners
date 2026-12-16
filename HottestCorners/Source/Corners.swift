@@ -12,11 +12,6 @@ final class Corners {
     var lowerRight = [NSPoint]()
     var upperLeft = [NSPoint]()
 
-    var llApp: String? { UserDefaults.lowerLeftAppName }
-    var lrApp: String? { UserDefaults.lowerRightAppName }
-    var ulApp: String? { UserDefaults.upperLeftAppName }
-    var urApp: String? { UserDefaults.upperRightAppName }
-
     func updateScreenPoints() {
         lowerLeft = [NSPoint]()
         upperRight = [NSPoint]()
@@ -92,4 +87,30 @@ final class Corners {
         #endif
     }
 
+}
+
+enum Corner: String, CaseIterable {
+    case lowerLeft = "llApp"
+    case upperLeft = "ulApp"
+    case upperRight = "urApp"
+    case lowerRight = "lrApp"
+}
+
+struct CornerTrigger {
+    let corner: Corner
+    let command: Bool
+
+    private var key: String {
+        command ? "command." + corner.rawValue : corner.rawValue
+    }
+
+    var applicationName: String? {
+        get {
+            guard let name = UserDefaults.standard.string(forKey: key), !name.isEmpty else { return nil }
+            return name
+        }
+        nonmutating set {
+            UserDefaults.standard.set(newValue, forKey: key)
+        }
+    }
 }

@@ -10,11 +10,12 @@ final class MainMenu: NSMenu {
 
         addTitleMenuItem()
         addSeparator()
-        addCornerMenuItem(cornerType: .lowerLeft)
-        addCornerMenuItem(cornerType: .upperLeft)
-        addCornerMenuItem(cornerType: .upperRight)
-        addCornerMenuItem(cornerType: .lowerRight)
-        addSeparator()
+        for command in [false, true] {
+            for corner in Corner.allCases {
+                addCornerMenuItem(trigger: CornerTrigger(corner: corner, command: command))
+            }
+            addSeparator()
+        }
         addPauseItem()
         addSeparator()
         addLaunchAtLoginItem()
@@ -44,15 +45,14 @@ private extension MainMenu {
         )
     }
 
-    func addCornerMenuItem(cornerType: MainMenu.CornerType) {
+    func addCornerMenuItem(trigger: CornerTrigger) {
         let item = addItem(
-            withTitle: cornerType.menuTitle(appName: cornerType.applicationName),
+            withTitle: trigger.menuTitle,
             action: nil,
             keyEquivalent: ""
         )
-        item.tag = cornerType.menuTag
         setSubmenu(
-            ApplicationsMenu(corner: cornerType),
+            ApplicationsMenu(trigger: trigger),
             for: item
         )
     }
@@ -134,58 +134,25 @@ private extension MainMenu {
 
 }
 
-// MARK: - Corner type
+extension CornerTrigger {
 
-extension MainMenu {
-
-    enum CornerType: CaseIterable {
-        case lowerLeft
-        case lowerRight
-        case upperLeft
-        case upperRight
-
-        private var emoji: String {
-            switch self {
-            case .lowerLeft:
-                return "↙️"
-            case .lowerRight:
-                return "↘️"
-            case .upperLeft:
-                return "↖️"
-            case .upperRight:
-                return "↗️"
-            }
+    var menuTitle: String {
+        let icon: String
+        let title: String
+        switch corner {
+        case .lowerLeft:
+            icon = "↙️"
+            title = "Lower Left"
+        case .upperLeft:
+            icon = "↖️"
+            title = "Upper Left"
+        case .upperRight:
+            icon = "↗️"
+            title = "Upper Right"
+        case .lowerRight:
+            icon = "↘️"
+            title = "Lower Right"
         }
-
-        private var defaultTitle: String {
-            switch self {
-            case .lowerLeft:
-                return "Lower Left"
-            case .lowerRight:
-                return "Lower Right"
-            case .upperLeft:
-                return "Upper Left"
-            case .upperRight:
-                return "Upper Right"
-            }
-        }
-
-        func menuTitle(appName: String? = nil) -> String {
-            emoji + " " + (appName ?? defaultTitle)
-        }
-
-        var menuTag: Int {
-            switch self {
-            case .lowerLeft:
-                return 1
-            case .lowerRight:
-                return 4
-            case .upperLeft:
-                return 2
-            case .upperRight:
-                return 3
-            }
-        }
+        return (command ? "⌘ " : "") + icon + " " + (applicationName ?? title)
     }
-
 }

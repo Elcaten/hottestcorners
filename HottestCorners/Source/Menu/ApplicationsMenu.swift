@@ -9,8 +9,11 @@ final class ApplicationsMenu: NSMenu {
     private let favoritesSeparator = NSMenuItem.separator()
     private let noResultsItem = NSMenuItem(title: "No Applications Found", action: nil, keyEquivalent: "")
 
-    init(corner: MainMenu.CornerType) {
-        super.init(title: "ApplicationsMenu-\(corner.menuTitle())")
+    private let trigger: CornerTrigger
+
+    init(trigger: CornerTrigger) {
+        self.trigger = trigger
+        super.init(title: "ApplicationsMenu-\(trigger.menuTitle)")
 
         addSearchItem()
         let doNothingItem = addDoNothingItem()
@@ -18,13 +21,13 @@ final class ApplicationsMenu: NSMenu {
 
         var selectedNothing = true
         ApplicationsList.shared.favoritesApps.forEach  {
-            favoriteItems.append(addApplication(corner: corner, appName: $0))
-            if corner.applicationName == $0 { selectedNothing = false }
+            favoriteItems.append(addApplication(appName: $0))
+            if trigger.applicationName == $0 { selectedNothing = false }
         }
         addItem(favoritesSeparator)
         ApplicationsList.shared.otherApps.forEach  {
-            otherItems.append(addApplication(corner: corner, appName: $0))
-            if corner.applicationName == $0 { selectedNothing = false }
+            otherItems.append(addApplication(appName: $0))
+            if trigger.applicationName == $0 { selectedNothing = false }
         }
         noResultsItem.isEnabled = false
         noResultsItem.isHidden = true
@@ -32,7 +35,7 @@ final class ApplicationsMenu: NSMenu {
         updateSearchResults(for: "")
 
         if selectedNothing {
-            corner.removeApplication()
+            trigger.applicationName = nil
             doNothingItem.state = .on
         }
     }
@@ -69,14 +72,14 @@ private extension ApplicationsMenu {
         return item
     }
 
-    func addApplication(corner: MainMenu.CornerType, appName: String) -> NSMenuItem {
+    func addApplication(appName: String) -> NSMenuItem {
         let item = addItem(
             withTitle: appName,
             action: #selector(setApplication(_:)),
             keyEquivalent: ""
         )
         item.target = self
-        if corner.applicationName == appName {
+        if trigger.applicationName == appName {
             item.state = .on
         }
         return item
@@ -117,86 +120,23 @@ extension ApplicationsMenu: NSSearchFieldDelegate {
 private extension ApplicationsMenu {
 
     func setApplication(_ sender: NSMenuItem) {
-        guard
-            let parentTag = sender.parent?.tag,
-            let menuItems = sender.parent?.submenu?.items
-        else {
-            return
-        }
-
-        for item in menuItems {
+        for item in items {
             item.state = .off
         }
         sender.state = .on
 
-        MainMenu.CornerType.getType(tag: parentTag)?.saveApplication(name: sender.title)
+        trigger.applicationName = sender.title
         StatusBarConfigurator.reloadMenu()
     }
     
     func setDoNothing(_ sender: NSMenuItem) {
-        guard
-            let parentTag = sender.parent?.tag,
-            let menuItems = sender.parent?.submenu?.items
-        else {
-            return
-        }
-
-        for item in menuItems {
+        for item in items {
             item.state = .off
         }
         sender.state = .on
 
-        MainMenu.CornerType.getType(tag: parentTag)?.removeApplication()
+        trigger.applicationName = nil
         StatusBarConfigurator.reloadMenu()
-    }
-
-}
-
-// MARK: - Corner type extension
-
-extension MainMenu.CornerType {
-
-    static func getType(tag: Int) -> MainMenu.CornerType? {
-        MainMenu.CornerType.allCases.first(where: { $0.menuTag == tag })
-    }
-
-    var applicationName: String? {
-        switch self {
-        case .lowerLeft:
-            return UserDefaults.lowerLeftAppName
-        case .lowerRight:
-            return UserDefaults.lowerRightAppName
-        case .upperLeft:
-            return UserDefaults.upperLeftAppName
-        case .upperRight:
-            return UserDefaults.upperRightAppName
-        }
-    }
-
-    func saveApplication(name: String) {
-        switch self {
-        case .lowerLeft:
-            UserDefaults.setLowerLeftAppName(name)
-        case .lowerRight:
-            UserDefaults.setLowerRightAppName(name)
-        case .upperLeft:
-            UserDefaults.setUpperLeftAppName(name)
-        case .upperRight:
-            UserDefaults.setUpperRightAppName(name)
-        }
-    }
-
-    func removeApplication() {
-        switch self {
-        case .lowerLeft:
-            UserDefaults.removeLowerLeftAppName()
-        case .lowerRight:
-            UserDefaults.removeLowerRightAppName()
-        case .upperLeft:
-            UserDefaults.removeUpperLeftAppName()
-        case .upperRight:
-            UserDefaults.removeUpperRightAppName()
-        }
     }
 
 }
