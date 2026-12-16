@@ -25,45 +25,30 @@ final class ApplicationsList {
     private init() {}
 
     func update() {
-        guard let systemAppDir = FileManager.default.urls(
+        let fileManager = FileManager.default
+        var directories = fileManager.urls(
             for: .applicationDirectory,
-            in: .systemDomainMask
-        ).first else {
-            return
-        }
-        let systemApps = appsInDirectory(systemAppDir).compactMap({$0.fileName})
-                
-        guard let localAppDir = FileManager.default.urls(
-            for: .applicationDirectory,
-            in: .localDomainMask
-        ).first else {
-            return
-        }
-        let userApps = appsInDirectory(localAppDir).compactMap({$0.fileName})
-        apps = []
-        apps.append(contentsOf: systemApps)
-        apps.append(contentsOf: userApps)
-        apps.append("Safari") // Ugly hack - These days Safari is located on separate secure volume
-        apps.sort{$0.lowercased() < $1.lowercased()}
-    }
-
-    private func appsInDirectory(_ directory: URL) -> [URL] {
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: [],
-            options: [
-                .skipsHiddenFiles
-            ]
-        ) else {
-            return []
+            in: [.systemDomainMask, .localDomainMask]
+        )
+        // In the sandbox, .userDomainMask points to the app container.
+        if let home = getpwuid(getuid())?.pointee.pw_dir {
+            directories.append(URL(fileURLWithPath: String(cString: home))
+                .appendingPathComponent("Applications", isDirectory: true))
         }
 
-        var appUrls = urls.filter({ $0.pathExtension == "app" })
-        for newDirectory in urls.filter({ $0.pathExtension.isEmpty }) {
-            appUrls.append(contentsOf: appsInDirectory(newDirectory))
+        var names: Set<String> = ["Safari"]
+        for directory in directories {
+            guard let entries = fileManager.enumerator(
+                at: directory,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else { continue }
+
+            for case let url as URL in entries where url.pathExtension == "app" {
+                names.insert(url.fileName)
+            }
         }
-        
-        return appUrls
+        apps = names.sorted { $0.lowercased() < $1.lowercased() }
     }
 }
 
